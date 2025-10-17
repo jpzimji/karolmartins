@@ -1,0 +1,28 @@
+this._s=this._s||{};(function(_){var window=this;
+try{
+_.r("nqQ5fe");
+
+_.u();
+}catch(e){_._DumpException(e)}
+try{
+_.eF=_.x("dp6JMc",[_.Ao,_.h_a]);
+}catch(e){_._DumpException(e)}
+try{
+_.r("dp6JMc");
+var VQd;_.UQd=function(a,b,c){const d=new _.Ry(_.Py(()=>{_.Qy(d,a);c()}),{threshold:b});d.observe(a);return{Hi:d,target:a}};VQd=class extends _.m{constructor(a){super(a)}getId(){return _.hd(this,1)}kd(a){return _.jh(this,1,a)}Af(){return _.ri(this,1)}getType(){return _.wi(this,2)}setType(a){return _.Eg(this,2,a)}Ne(){return _.zj(this,2)}Ie(){return _.Kg(this,2)}};var WQd=new _.Ng("ff8SWb",class extends _.m{constructor(a){super(a)}},VQd,[_.wq,!1,_.yq,"/PromoThrottlerService.RecordPromoState"]);var XQd,YQd,ZQd;XQd=function(a,b,c=null){a=_.Kf(new _.Ln({path:"/fp_204",iy:!0})).Gc("client","throttler").Gc("ptid",b).Gc("ptt",a).Gc("authuser",String(_.Sc(_.Rc("QrtxK"),0)));c&&a.Gc("ptvid",c);a.log()};YQd=async function(a,b){try{if(a.Aa!==0){var c=(new VQd).kd(a.Aa).setType(b);a.Ba&&_.Mf(c,3,a.Ba);try{_.y(await _.y(a.Jd.Ac(WQd.getInstance(c))))}catch(d){_.y(),_.Pd(d),XQd(String(b),String(a.Aa),a.Ba)}}}finally{_.y()}};
+ZQd=async function(a,b){try{let e=0;switch(b){case 1:e=1;break;case 3:e=2;break;case 2:e=3;break;case 9:e=6;break;case 8:e=5;break;case 10:e=8}var c=_.DQd(_.QQd(_.CQd(new _.FQd,Number(a.Ia)||a.Aa)),e);var d=_.jh(c,7,Number(a.oSa)||0);_.y(await _.y(a.aha.lXa(d)))}finally{_.y()}};
+_.fF=class extends _.Tr{static Sa(){return{service:{Be:_.mr,aha:_.TQd}}}constructor(a){super(a.Oa);this.oa=null;this.Jd=a.service.Be;this.aha=a.service.aha;this.Aa=_.rl(this.getData("promoId"));this.Ia=_.nl(this.getData("placementId"),"");this.Ba=_.nl(this.getData("pvid"),"")||null;this.oSa=_.nl(this.getData("experimentId"),"");if(this.getData("ai").Lb())if(this.getData("aie").Lb()){a=_.gmb(_.ml(this.getData("aie")));const b=_.Sc(this.getData("ait"),100)/100;this.oa=_.UQd(a,b,()=>{this.oa=null;this.recordImpression()})}else this.recordImpression()}Tb(){this.oa&&
+(_.Qy(this.oa.Hi,this.oa.target),this.oa=null)}recordDismissal(){return this.vkb(2)}Da(){return this.vkb(9)}recordImpression(){return this.vkb(1)}recordAccept(){return this.vkb(3)}Ca(){return this.vkb(8)}Ea(){return this.vkb(10)}async vkb(a){try{_.y(await _.y(Promise.all([YQd(this,a),ZQd(this,a)])))}finally{_.y()}}};_.fF.prototype.$wa$GPUwid=function(){return this.Ea};_.fF.prototype.$wa$MpFh0d=function(){return this.Ca};_.fF.prototype.$wa$y73ESe=function(){return this.recordAccept};
+_.fF.prototype.$wa$CAcXzc=function(){return this.recordImpression};_.fF.prototype.$wa$DdMHLd=function(){return this.Da};_.fF.prototype.$wa$uZ0Xpb=function(){return this.recordDismissal};_.fF.prototype.$wa$k4Iseb=function(){return this.Tb};_.Vr(_.eF,_.fF);
+_.u();
+}catch(e){_._DumpException(e)}
+try{
+_.oTp=_.x("BzlSce",[_.VSp]);
+}catch(e){_._DumpException(e)}
+try{
+_.r("BzlSce");
+var pTp=class extends _.m{constructor(a){super(a)}};pTp.prototype.ob="GBhlFe";_.Vr(_.oTp,class extends _.Tr{static Sa(){return{model:{Dwa:_.WSp},jsdata:{etb:pTp}}}constructor(a){super(a.Oa);const b=a.model.Dwa;a=_.p(a.jsdata.etb,_.USp,1);b.etb.value={Cq:a};a=this.Ya("pSHapd");a.isEmpty()||b.n_(a.kb())}});
+_.u();
+}catch(e){_._DumpException(e)}
+})(this._s);
+// Google Inc.

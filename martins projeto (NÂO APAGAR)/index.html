@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MK LANCHES - O Cardápio Mega</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuração da fonte Inter para o layout -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        /* Estilo da fonte Inter para todo o corpo */
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        /* Efeito de hover sutil para os botões e cards */
+        .btn-hover:hover {
+            box-shadow: 0 4px 20px rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        /* Estilo para a seção de conteúdo em negrito branco (as "receitas" chamativas) */
+        .recipe-content {
+            background-color: rgba(255, 255, 255, 0.08); /* Fundo levemente claro para contraste */
+            border-left: 4px solid #FCD34D; /* Borda amarela discreta */
+        }
+        /* Estilo para indicar que o card é clicável */
+        .clickable-card {
+            cursor: pointer;
+        }
+        /* Estilo para o modal de detalhe */
+        #item-modal {
+            background-color: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(5px);
+            z-index: 50;
+        }
+        .modal-content {
+            max-height: 90vh;
+            overflow-y: auto;
+            /* Scrollbar customizada para tema dark */
+            scrollbar-width: thin;
+            scrollbar-color: #fcd34d #1f2937;
+        }
+        .modal-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        .modal-content::-webkit-scrollbar-track {
+            background: #1f2937;
+        }
+        .modal-content::-webkit-scrollbar-thumb {
+            background-color: #fcd34d;
+            border-radius: 20px;
+            border: 2px solid #1f2937;
+        }
+
+    </style>
+</head>
+<body class="bg-black text-gray-100 min-h-screen">
+
+    <!-- Container para Notificações (Toasts) -->
+    <div id="notification-container" class="fixed bottom-5 right-5 space-y-2 z-50"></div>
+
+    <!-- Modal de Detalhes do Item -->
+    <div id="item-modal" class="hidden fixed inset-0 flex items-center justify-center p-4">
+        <div id="modal-content-wrapper" class="modal-content bg-gray-900 w-full max-w-xl md:max-w-3xl rounded-xl shadow-3xl p-6 relative">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-3xl text-red-500 hover:text-red-400 font-bold transition duration-200">&times;</button>
+            
+            <h3 id="modal-title" class="text-4xl font-extrabold mb-4 text-yellow-400"></h3>
+            <p id="modal-description" class="text-gray-300 mb-6"></p>
+
+            <!-- Opções de Tamanho (aparece se for Pizza ou Pastel) -->
+            <div id="size-options-container" class="mb-6 hidden">
+                <h4 class="text-xl font-bold text-green-400 mb-3">Selecione o Tamanho:</h4>
+                <div id="size-options" class="flex flex-wrap gap-4">
+                    <!-- Botões de Tamanho renderizados aqui -->
+                </div>
+            </div>
+
+            <div class="space-y-4 mb-8">
+                <div class="bg-gray-800 p-4 rounded-lg">
+                    <h4 class="text-xl font-bold text-red-400 mb-2">Ingredientes:</h4>
+                    <p id="modal-ingredients" class="text-white font-bold"></p>
+                </div>
+                <div class="bg-gray-800 p-4 rounded-lg">
+                    <h4 class="text-xl font-bold text-red-400 mb-2">Modo de Preparo:</h4>
+                    <p id="modal-preparation" class="text-white font-bold"></p>
+                </div>
+            </div>
+
+            <button id="modal-add-button" class="mt-4 w-full px-6 py-3 bg-green-600 text-white font-semibold rounded-lg shadow-lg btn-hover hover:bg-green-700 transition duration-300 disabled:bg-gray-500 disabled:cursor-not-allowed" disabled>
+                Adicionar ao Carrinho
+            </button>
+            <p id="size-warning" class="text-red-400 text-center mt-2 hidden">Selecione um tamanho para adicionar.</p>
+        </div>
+    </div>
+
+    <!-- Cabeçalho (Header) -->
+    <header class="py-6 shadow-xl bg-gray-900 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+            <h1 class="text-3xl font-extrabold text-yellow-400 tracking-wider">
+                MK LANCHES
+            </h1>
+            <nav class="flex items-center space-x-4">
+                <a href="#cardapio" class="hidden md:inline text-gray-300 hover:text-yellow-400 transition duration-300">Cardápio</a>
+                <a href="#carrinho" class="px-4 py-2 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition duration-300 shadow-md">
+                    🛒 Carrinho (<span id="cart-count">0</span>)
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Seção Hero (Destaque Principal) -->
+    <section class="py-20 text-center bg-gray-800/50">
+        <div class="max-w-4xl mx-auto px-4">
+            <h2 class="text-5xl sm:text-7xl font-black mb-4 text-white">
+                O Cardápio Mega da Cidade
+            </h2>
+            <p class="text-xl text-gray-300 mb-8">
+                Mais de 80 opções de lanches e 25 bebidas. Seu pedido perfeito está aqui!
+            </p>
+            <a href="#cardapio" class="inline-block px-8 py-3 bg-yellow-500 text-black font-semibold rounded-lg shadow-lg btn-hover transition duration-300">
+                Ver Cardápio
+            </a>
+        </div>
+    </section>
+
+    <!-- Seção de Cardápio (Pizzas, Hamburgueres, Pastéis e Bebidas) -->
+    <section id="cardapio" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- SUBSEÇÃO: PIZZAS (32 Sabores) -->
+        <h2 id="pizzas" class="text-4xl font-extrabold text-center mb-12 text-red-500 border-b-2 border-red-500 pb-2">
+            Pizzas da Fornalha (32 Sabores e 4 Tamanhos)
+        </h2>
+        <div id="pizza-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-20">
+            <!-- Pizzas renderizadas aqui pelo JavaScript -->
+        </div>
+        
+        <!-- SUBSEÇÃO: HAMBÚRGUERES (28 Opções) -->
+        <h2 id="hamburgueres" class="text-4xl font-extrabold text-center mb-12 text-yellow-400 border-b-2 border-yellow-400 pb-2">
+            Hambúrgueres na Grelha (28 Opções - Tamanho Único)
+        </h2>
+        <div id="burger-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-20">
+            <!-- Hamburgueres renderizados aqui pelo JavaScript -->
+        </div>
+
+        <!-- SUBSEÇÃO: PASTÉIS (26 Opções) -->
+        <h2 id="pasteis" class="text-4xl font-extrabold text-center mb-12 text-pink-400 border-b-2 border-pink-400 pb-2">
+            Pastéis Crocantes (26 Opções e 3 Tamanhos)
+        </h2>
+        <div id="pastel-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-20">
+            <!-- Pastéis renderizados aqui pelo JavaScript -->
+        </div>
+        
+        <!-- SUBSEÇÃO: BEBIDAS (26 Opções) -->
+        <h2 id="bebidas" class="text-4xl font-extrabold text-center mb-12 text-blue-400 border-b-2 border-blue-400 pb-2">
+            Bebidas Refrescantes (26 Opções)
+        </h2>
+        <div id="drink-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-20">
+            <!-- Bebidas renderizadas aqui pelo JavaScript -->
+        </div>
+    </section>
+
+    <!-- Seção de Carrinho e Checkout (Formulário de Pedido) -->
+    <section id="carrinho" class="py-16 bg-gray-900/70">
+        <div class="max-w-4xl mx-auto px-4">
+            <h2 class="text-4xl font-extrabold text-center mb-12 text-green-500">
+                Finalizar Pedido e Checkout
+            </h2>
+
+            <!-- Resumo do Carrinho -->
+            <div id="cart-summary-section" class="bg-gray-800 p-6 rounded-xl shadow-lg mb-8">
+                <h3 class="text-2xl font-bold text-white mb-4 border-b border-gray-700 pb-2">Seu Carrinho (Itens Selecionados)</h3>
+                <div id="cart-list" class="space-y-2 text-gray-300">
+                    <p id="empty-cart-message">Nenhum item adicionado. Clique nos sabores acima!</p>
+                </div>
+                <div class="mt-4 pt-4 border-t border-gray-700 flex justify-between items-center text-xl font-bold text-yellow-400">
+                    <span>Total do Pedido:</span>
+                    <span id="cart-total">R$ 0,00</span>
+                </div>
+            </div>
+
+            <!-- Formulário de Pedido -->
+            <form id="order-form" class="bg-gray-800 p-6 rounded-xl shadow-lg space-y-6">
+                
+                <!-- Tipo de Serviço -->
+                <h3 class="text-2xl font-bold text-red-400 mb-4 pb-2">1. Escolha o Serviço</h3>
+                <div class="flex flex-wrap gap-4 justify-center">
+                    <label class="p-3 bg-gray-700 rounded-lg shadow-md cursor-pointer hover:bg-gray-600 transition duration-200">
+                        <input type="radio" name="service-type" value="Entrega" required class="form-radio h-5 w-5 text-yellow-500" onchange="handleServiceTypeChange()">
+                        <span class="ml-2 font-semibold text-white">🛵 Entrega (Delivery)</span>
+                    </label>
+                    <label class="p-3 bg-gray-700 rounded-lg shadow-md cursor-pointer hover:bg-gray-600 transition duration-200">
+                        <input type="radio" name="service-type" value="Retirada" required class="form-radio h-5 w-5 text-yellow-500" onchange="handleServiceTypeChange()">
+                        <span class="ml-2 font-semibold text-white">📦 Retirada no Local</span>
+                    </label>
+                    <label class="p-3 bg-gray-700 rounded-lg shadow-md cursor-pointer hover:bg-gray-600 transition duration-200">
+                        <input type="radio" name="service-type" value="Local" required class="form-radio h-5 w-5 text-yellow-500" onchange="handleServiceTypeChange()">
+                        <span class="ml-2 font-semibold text-white">🍽️ Consumo no Local</span>
+                    </label>
+                </div>
+                <p id="service-note" class="text-center text-sm text-gray-400"></p>
+
+                <!-- Dados de Entrega (Condicional) -->
+                <div id="delivery-details" class="space-y-6 pt-6 border-t border-gray-700">
+                    <h3 class="text-2xl font-bold text-red-400 pb-2">2. Dados</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="name" class="block text-sm font-medium text-gray-300 mb-1">Seu Nome</label>
+                            <input type="text" id="name" name="name" required class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white focus:ring-yellow-500 focus:border-yellow-500">
+                        </div>
+                        <div>
+                            <label for="phone" class="block text-sm font-medium text-gray-300 mb-1">Telefone (Whatsapp)</label>
+                            <input type="tel" id="phone" name="phone" required class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white focus:ring-yellow-500 focus:border-yellow-500" placeholder="(XX) XXXXX-XXXX">
+                        </div>
+                    </div>
+                    
+                    <!-- Campos de Endereço (Visíveis apenas em 'Entrega') -->
+                    <div id="address-fields" class="space-y-4">
+                        <h4 class="text-xl font-bold text-yellow-400 pb-2 border-b border-gray-700">Endereço de Entrega</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="address" class="block text-sm font-medium text-gray-300 mb-1">Rua / Avenida</label>
+                                <input type="text" id="address" name="address" class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white focus:ring-yellow-500 focus:border-yellow-500">
+                            </div>
+                            <div>
+                                <label for="number" class="block text-sm font-medium text-gray-300 mb-1">Número</label>
+                                <input type="text" id="number" name="number" class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white focus:ring-yellow-500 focus:border-yellow-500">
+                            </div>
+                            <div>
+                                <label for="city" class="block text-sm font-medium text-gray-300 mb-1">Cidade</label>
+                                <input type="text" id="city" name="city" class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white focus:ring-yellow-500 focus:border-yellow-500">
+                            </div>
+                            <div>
+                                <label for="complement" class="block text-sm font-medium text-gray-300 mb-1">Ponto de Referência / Complemento</label>
+                                <input type="text" id="complement" name="complement" class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white focus:ring-yellow-500 focus:border-yellow-500">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Forma de Pagamento -->
+                <h3 class="text-2xl font-bold text-red-400 mb-4 pt-6 border-t border-gray-700 pb-2">3. Forma de Pagamento</h3>
+                
+                <div class="space-y-3">
+                    <label class="flex items-center space-x-3 text-lg">
+                        <input type="radio" name="payment-method" value="money" required class="form-radio h-5 w-5 text-yellow-500">
+                        <span class="text-gray-200">Dinheiro (Com Troco para R$...)</span>
+                    </label>
+                    <label class="flex items-center space-x-3 text-lg">
+                        <input type="radio" name="payment-method" value="pix" required class="form-radio h-5 w-5 text-yellow-500">
+                        <span class="text-gray-200">PIX (Chave enviada na confirmação)</span>
+                    </label>
+                    <label class="flex items-center space-x-3 text-lg">
+                        <input type="radio" name="payment-method" value="card" required class="form-radio h-5 w-5 text-yellow-500">
+                        <span class="text-gray-200">Cartão (Débito/Crédito na entrega/local)</span>
+                    </label>
+                </div>
+                
+                <!-- Tipos de Cartões Aceitos -->
+                <div class="bg-gray-700 p-4 rounded-lg">
+                    <h4 class="text-lg font-semibold text-yellow-400 mb-2">Cartões e Vales Aceitos:</h4>
+                    <p class="text-sm text-gray-300">
+                        **Crédito/Débito:** Visa, Mastercard, Elo, Hipercard, American Express. <br>
+                        **Vouchers/Refeição:** Alelo, Ticket Refeição, Sodexo.
+                    </p>
+                </div>
+
+
+                <button type="submit" class="w-full mt-6 px-8 py-4 bg-green-600 text-white text-xl font-bold rounded-lg shadow-xl btn-hover hover:bg-green-700 transition duration-300">
+                    Confirmar e Enviar Pedido
+                </button>
+                <p id="order-status" class="text-center text-lg text-red-500 font-bold hidden">Por favor, preencha todos os dados e adicione itens ao carrinho.</p>
+            </form>
+        </div>
+    </section>
+
+    <!-- Rodapé (Footer) -->
+    <footer class="py-6 bg-black border-t border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-gray-500">
+            <p>&copy; 2024 MK LANCHES. Feito com paixão. Todos os direitos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- Script principal com o Cardápio (Dados e Lógica) -->
+    <script>
+        // --- DEFINIÇÕES DE TAMANHOS E MULTIPLICADORES ---
+        const SIZES = {
+            pizza: {
+                P: { name: 'Pequena', multiplier: 1, desc: '4 fatias' },
+                M: { name: 'Média', multiplier: 1.25, desc: '6 fatias' },
+                G: { name: 'Grande', multiplier: 1.5, desc: '8 fatias' },
+                GG: { name: 'Gigante', multiplier: 2.0, desc: '12 fatias' }
+            },
+            pastel: {
+                P: { name: 'Pequeno', multiplier: 1, desc: 'Unidade tradicional' },
+                M: { name: 'Médio', multiplier: 1.5, desc: '50% maior' },
+                G: { name: 'Grande', multiplier: 2.0, desc: 'O dobro do tamanho' }
+            }
+        };
+
+        // --- DADOS DO CARDÁPIO (Expansão de Pastéis e Bebidas) ---
+        const menuData = {
+            pizzas: [
+                { name: "Margherita Clássica", desc: "A simplicidade perfeita: muçarela, tomate, manjericão fresco e azeite.", price: 45.00, ingredients: "Massa, molho de tomate, muçarela de búfala, manjericão, azeite.", prep: "Assada em forno a lenha." },
+                { name: "Calabresa Apimentada", desc: "Calabresa fatiada, muçarela e um toque ardente de pimenta.", price: 48.00, ingredients: "Massa, molho, muçarela, calabresa, cebola, pimenta calabresa.", prep: "A calabresa é pré-aquecida para garantir a crocância." },
+                { name: "Quatro Queijos Nobre", desc: "Muçarela, provolone, gorgonzola e parmesão. A combinação cremosa.", price: 55.00, ingredients: "Massa, muçarela, provolone defumado, gorgonzola, parmesão.", prep: "Queijos adicionados em camadas para derretimento uniforme." },
+                { name: "Portuguesa Completa", desc: "Presunto, ovos, cebola, azeitonas. Tradição e fartura.", price: 50.00, ingredients: "Massa, molho, muçarela, presunto, ovo cozido, cebola, azeitonas.", prep: "Acompanha orégano fresco." },
+                { name: "Frango com Catupiry", desc: "Frango desfiado temperado com o autêntico requeijão cremoso.", price: 52.00, ingredients: "Massa, molho, muçarela, frango desfiado, Catupiry original.", prep: "O Catupiry é espalhado em rosetas cremosas." },
+                { name: "Bacon Crocante", desc: "Muçarela, muito bacon em cubos crocantes e um toque de alho frito.", price: 51.00, ingredients: "Massa, molho, muçarela, bacon, alho frito.", prep: "Bacon assado separadamente e adicionado no final para máxima crocância." },
+                { name: "Pepperoni Americano", desc: "Pepperoni picante em dobro e muçarela.", price: 59.00, ingredients: "Massa, molho, muçarela, pepperoni.", prep: "As rodelas de pepperoni ficam perfeitamente curvadas." },
+                { name: "Rúcula com Tomate Seco", desc: "Leve e saborosa: muçarela, rúcula fresca e tomate seco caseiro.", price: 53.00, ingredients: "Massa, molho, muçarela, tomate seco, rúcula (pós-forno).", prep: "Rúcula adicionada após a pizza sair do forno para manter o frescor." },
+                { name: "Baiana Hot", desc: "Calabresa moída, ovos, pimenta biquinho e um toque de azeite de dendê.", price: 54.00, ingredients: "Massa, molho, muçarela, calabresa moída, ovo, pimenta biquinho.", prep: "Sabor nordestino." },
+                { name: "Escarola com Bacon", desc: "Escarola refogada no alho, coberta com muçarela e tiras de bacon.", price: 47.00, ingredients: "Massa, muçarela, escarola refogada, bacon.", prep: "O refogado é feito com azeite extra-virgem." },
+                { name: "Cinco Queijos", desc: "Quatro Queijos + Cream Cheese. Uma experiência ultra cremosa.", price: 60.00, ingredients: "Massa, 4 queijos, cream cheese, orégano.", prep: "O cream cheese é aplicado em pontos para garantir a cremosidade total." },
+                { name: "Mexicana Chili", desc: "Carne moída temperada, cheddar, doritos e molho chili picante.", price: 62.00, ingredients: "Massa, molho, muçarela, carne moída temperada, cheddar, Doritos (pós-forno), molho chili.", prep: "Inspiração Tex-Mex." },
+                { name: "Alho e Óleo", desc: "Muçarela, lascas de alho frito crocante e azeite temperado.", price: 43.00, ingredients: "Massa, muçarela, alho frito, azeite.", prep: "Simples, mas saborosa, o alho é frito no ponto ideal." },
+                { name: "Atum Sólido", desc: "Atum sólido, cebola em rodelas e muçarela.", price: 49.00, ingredients: "Massa, molho, muçarela, atum sólido, cebola.", prep: "Atum de qualidade premium." },
+                { name: "Palmito", desc: "Muçarela, coração de palmito em conserva e um toque de azeitonas.", price: 51.00, ingredients: "Massa, molho, muçarela, palmito, azeitonas.", prep: "Palmito macio e saboroso." },
+                { name: "Shiitake e Parmesão", desc: "Cogumelos shiitake salteados na manteiga e queijo parmesão ralado.", price: 57.00, ingredients: "Massa, molho, muçarela, shiitake salteado, parmesão.", prep: "Cogumelos frescos salteados com ervas finas." },
+                { name: "Lombinho Canadense", desc: "Lombo defumado e coberto com catupiry.", price: 56.00, ingredients: "Massa, molho, muçarela, lombo canadense, Catupiry.", prep: "A combinação de defumado e cremoso." },
+                { name: "Vegetariana Supreme", desc: "Abobrinha, berinjela, pimentões, palmito e muçarela.", price: 54.00, ingredients: "Massa, molho, muçarela, abobrinha, berinjela, pimentões, palmito.", prep: "Legumes frescos e assados no ponto." },
+                { name: "Pepperoni com Geleia", desc: "Pepperoni, cream cheese e geleia de pimenta levemente picante.", price: 65.00, ingredients: "Massa, muçarela, pepperoni, cream cheese, geleia de pimenta.", prep: "Combinação agridoce e picante." },
+                { name: "Doce de Leite com Coco", desc: "Doce de leite cremoso, coco ralado fresco e canela.", price: 45.00, ingredients: "Massa doce, doce de leite, coco ralado, canela.", prep: "Servida quente para realçar o sabor." },
+                { name: "Banana Caramelizada", desc: "Banana, açúcar e canela, com finalização em leite condensado.", price: 44.00, ingredients: "Massa doce, banana fatiada, açúcar, canela, leite condensado.", prep: "Massa levemente amanteigada para a sobremesa." },
+                { name: "Nutella com Morango", desc: "Nutella pura, coberta com morangos frescos fatiados.", price: 68.00, ingredients: "Massa doce, Nutella, morangos frescos.", prep: "Nutella adicionada generosamente após o forno." },
+                { name: "Prestige", desc: "Chocolate ao leite, coco e leite condensado.", price: 58.00, ingredients: "Massa doce, chocolate ao leite, coco ralado, leite condensado.", prep: "Inspirada no famoso chocolate, rica em sabor." },
+                { name: "Tomate Cereja e Manjericão", desc: "Muçarela, tomatinhos cereja cortados e folhas de manjericão.", price: 46.00, ingredients: "Massa, molho, muçarela, tomate cereja, manjericão.", prep: "Um toque de azeite de oliva e orégano." },
+                { name: "Atum com Cream Cheese", desc: "Atum sólido, cebola e uma cobertura cremosa de cream cheese.", price: 53.00, ingredients: "Massa, muçarela, atum, cebola, cream cheese.", prep: "Excelente para quem prefere uma textura mais suave." },
+                { name: "Peruana", desc: "Atum, ovos, ervilha, cebola e pimentão.", price: 55.00, ingredients: "Massa, muçarela, atum, ovo, ervilha, cebola, pimentão.", prep: "Uma mistura de sabores frescos e marcantes." },
+                { name: "Quatro Estações", desc: "Dividida em 4 partes: Muçarela, Calabresa, Margherita e Frango.", price: 58.00, ingredients: "Combinação dos ingredientes principais de 4 sabores clássicos.", prep: "Ideal para quem não consegue escolher um só sabor." },
+                { name: "Mussarela Simples", desc: "Muçarela de primeira qualidade e orégano. O básico perfeito.", price: 40.00, ingredients: "Massa, molho, muçarela, orégano.", prep: "Fácil e deliciosa, a base de todas as pizzas." },
+                { name: "Frango Barbecue", desc: "Frango desfiado com molho barbecue defumado, cebola e bacon.", price: 56.00, ingredients: "Massa, muçarela, frango, molho barbecue, cebola, bacon.", prep: "Sabor agridoce e defumado." },
+                { name: "Jardineira", desc: "Muçarela, brócolis, palmito, ervilha e milho verde.", price: 52.00, ingredients: "Massa, molho, muçarela, brócolis, palmito, ervilha, milho.", prep: "Muitos vegetais, ideal para um jantar leve." },
+                { name: "Brigadeiro", desc: "A pizza doce mais tradicional, com brigadeiro caseiro e granulado.", price: 48.00, ingredients: "Massa doce, brigadeiro cremoso, granulado de chocolate.", prep: "Acompanha colher para raspar o prato." },
+                { name: "Broto Romeu e Julieta", desc: "Goiabada cremosa e queijo minas. Um clássico brasileiro.", price: 42.00, ingredients: "Massa doce, goiabada, queijo minas frescal.", prep: "Queijo derretido e goiabada no ponto certo." }
+            ],
+            hamburgers: [
+                { name: "MK Cheddar Clássico", desc: "Pão de brioche, 180g de angus, cheddar inglês e cebola caramelizada.", price: 32.00, ingredients: "Pão brioche, 180g angus, queijo cheddar, cebola caramelizada, molho especial.", prep: "Carne selada na chapa e finalizada no vapor do queijo." },
+                { name: "Duplo Bacon Smash", desc: "Dois patties smash, queijo prato, muito bacon e maionese defumada.", price: 38.00, ingredients: "Pão, 2x 100g smash, queijo prato, bacon crocante, maionese defumada.", prep: "Smash burger prensado na chapa e bacon frito até ficar extra crocante." },
+                { name: "Triplo Cheddar & Cebola", desc: "Três patties, tripla fatia de cheddar, cebola roxa e picles.", price: 45.00, ingredients: "Pão, 3x patties 100g, 3x cheddar, cebola roxa, picles.", prep: "O monstro da casa. Montado em camadas." },
+                { name: "Veggie Shiitake", desc: "Pão integral, patty de shiitake, cream cheese e pesto de rúcula.", price: 35.00, ingredients: "Pão integral, patty shiitake/lentilha, cream cheese, pesto de rúcula, alface.", prep: "Patty grelhado com azeite de oliva." },
+                { name: "Picanha Gourmet", desc: "200g de picanha, queijo coalho grelhado, alface e tomate.", price: 48.00, ingredients: "Pão australiano, 200g picanha, queijo coalho, alface, tomate, maionese temperada.", prep: "Picanha moída na hora e grelhada no ponto do cliente." },
+                { name: "Chicken Crispy", desc: "Filé de frango empanado e crocante, muçarela, alface e molho tártaro.", price: 30.00, ingredients: "Pão, filé de frango empanado, muçarela, alface, molho tártaro.", prep: "Frango empanado em panko para máxima crocância." },
+                { name: "Costela Defumada", desc: "Costela desfiada e defumada, coberta com molho barbecue caseiro e queijo.", price: 42.00, ingredients: "Pão australiano, costela desfiada, molho BBQ, queijo derretido.", prep: "Carne defumada por 8 horas, macia e suculenta." },
+                { name: "Cebola Crispy", desc: "Hambúrguer de 180g, queijo, bacon e muita cebola frita e crocante.", price: 36.00, ingredients: "Pão, 180g carne, queijo, bacon, cebola crispy, molho especial.", prep: "A cebola é frita em anéis finos para extra crocância." },
+                { name: "Egg Bacon", desc: "O clássico com hambúrguer, ovo frito na manteiga e bacon.", price: 34.00, ingredients: "Pão, hambúrguer, queijo, ovo frito, bacon.", prep: "O ovo é preparado com a gema mole." },
+                { name: "Gorgonzola e Mel", desc: "Hambúrguer, queijo gorgonzola e um fio de mel.", price: 39.00, ingredients: "Pão, hambúrguer, gorgonzola, mel, rúcula.", prep: "Combinação agridoce e intensa." },
+                { name: "Calabresa na Chapa", desc: "Hambúrguer, fatias de calabresa acebolada e muçarela.", price: 33.00, ingredients: "Pão, hambúrguer, muçarela, calabresa acebolada.", prep: "A calabresa é frita com a cebola até dourar." },
+                { name: "Salada Completa", desc: "Carne, queijo, alface, tomate e maionese verde.", price: 31.00, ingredients: "Pão, hambúrguer, queijo, alface, tomate, maionese verde.", prep: "Fresco e tradicional." },
+                { name: "Picante Mexicano", desc: "Hambúrguer, pimenta jalapeño, guacamole e cheddar.", price: 41.00, ingredients: "Pão, hambúrguer, cheddar, jalapeño, guacamole.", prep: "Para quem gosta de sabores fortes e picantes." },
+                { name: "Cream Cheese e Picles", desc: "Hambúrguer, bacon, cream cheese e picles agridoce.", price: 37.00, ingredients: "Pão, hambúrguer, bacon, cream cheese, picles.", prep: "O toque suave do cream cheese com a acidez do picles." },
+                { name: "Kids Burguer", desc: "Hambúrguer simples, pão e queijo muçarela. Tamanho pequeno.", price: 25.00, ingredients: "Pão de forma pequeno, hambúrguer 80g, muçarela.", prep: "Ideal para crianças." },
+                { name: "Pastrami New York", desc: "Pastrami fatiado e grelhado, queijo suíço e mostarda dijon.", price: 49.00, ingredients: "Pão de centeio, pastrami, queijo suíço, mostarda dijon.", prep: "Inspirado nos sanduíches clássicos de NY." },
+                { name: "Shimeji na Manteiga", desc: "Hambúrguer, shimeji salteado e queijo provolone defumado.", price: 40.00, ingredients: "Pão, hambúrguer, shimeji, provolone.", prep: "Cogumelos frescos salteados na manteiga e alho." },
+                { name: "4 Queijos Burger", desc: "Hambúrguer coberto com creme de 4 queijos.", price: 43.00, ingredients: "Pão, hambúrguer, creme de 4 queijos.", prep: "O molho de queijos é feito na hora." },
+                { name: "Lombo Suíno Defumado", desc: "Lombo suíno desfiado com molho especial e queijo prato.", price: 36.00, ingredients: "Pão, lombo suíno, molho especial, queijo prato.", prep: "Lombo temperado com especiarias e desfiado." },
+                { name: "Hambúrguer de Linguiça", desc: "Patty feito de linguiça, queijo, vinagrete e rúcula.", price: 34.00, ingredients: "Pão, patty de linguiça, queijo, vinagrete, rúcula.", prep: "Sabor de churrasco no seu hambúrguer." },
+                { name: "Pão de Alho Burger", desc: "O pão é substituído por um pão de alho, com recheio de hambúrguer e queijo.", price: 41.00, ingredients: "Pão de alho, hambúrguer, queijo muçarela.", prep: "O pão de alho é tostado perfeitamente." },
+                { name: "Barbecue Onion Rings", desc: "Hambúrguer, queijo, molho BBQ e anéis de cebola empanados.", price: 38.00, ingredients: "Pão, hambúrguer, queijo, molho BBQ, onion rings.", prep: "Anéis de cebola adicionados por último." },
+                { name: "Cheese Salad Simples", desc: "Pão, carne, queijo, alface e tomate.", price: 29.00, ingredients: "Pão, carne, queijo, alface, tomate.", prep: "Simples e direto." },
+                { name: "Mega Lanche MK", desc: "Hambúrguer, frango, bacon, ovo, queijo, alface, tomate. O maior!", price: 55.00, ingredients: "Pão, 2x carne, frango, bacon, ovo, queijo, salada.", prep: "O lanche mais completo da casa." },
+                { name: "Hambúrguer de Cordeiro", desc: "Patty de 180g de cordeiro, molho de iogurte com hortelã e tomate seco.", price: 52.00, ingredients: "Pão, patty de cordeiro, molho de iogurte e hortelã, tomate seco.", prep: "Sabor exótico e gourmet." },
+                { name: "Hot Dog Burger", desc: "Hambúrguer, queijo e salsicha fatiada, com ketchup e mostarda.", price: 35.00, ingredients: "Pão, hambúrguer, queijo, salsicha, ketchup, mostarda.", prep: "Uma fusão divertida." },
+                { name: "Burger de Salmão", desc: "Patty de salmão grelhado, cream cheese e cebolinha.", price: 47.00, ingredients: "Pão integral, patty de salmão, cream cheese, cebolinha.", prep: "Leve e saboroso, ideal para quem prefere peixe." },
+                { name: "MK Chicken Caesar", desc: "Filé de frango, queijo parmesão, molho Caesar e alface.", price: 33.00, ingredients: "Pão, filé de frango, parmesão, molho Caesar, alface.", prep: "Uma opção mais leve e salgada." } // Total 28
+            ],
+            pasteis: [
+                { name: "Pastel de Carne (Padrão)", desc: "Carne moída temperada, cebola e azeitonas.", price: 12.00, ingredients: "Massa crocante, carne moída, azeitonas, temperos.", prep: "Frito em óleo limpo até dourar. Servido seco e crocante." },
+                { name: "Pastel de Queijo", desc: "Muçarela de primeira qualidade, derretendo por dentro.", price: 10.00, ingredients: "Massa crocante, muçarela.", prep: "Servido bem quente." },
+                { name: "Pastel de Pizza", desc: "Muçarela, presunto, tomate e orégano.", price: 13.00, ingredients: "Massa, muçarela, presunto, tomate, orégano.", prep: "Combinação clássica de pizza dentro do pastel." },
+                { name: "Pastel de Frango com Catupiry", desc: "Frango desfiado e o cremoso Catupiry original.", price: 14.00, ingredients: "Massa, frango desfiado, Catupiry.", prep: "Um dos mais pedidos." },
+                { name: "Pastel de Camarão", desc: "Camarões pequenos refogados no alho e azeite.", price: 19.00, ingredients: "Massa, camarão, alho, azeite.", prep: "Recheio fresco e saboroso." },
+                { name: "Pastel de Palmito", desc: "Palmito picado temperado e muçarela.", price: 13.00, ingredients: "Massa, palmito, muçarela.", prep: "Ideal para vegetarianos." },
+                { name: "Pastel de Calabresa com Cheddar", desc: "Calabresa moída ou picada com cheddar cremoso.", price: 15.00, ingredients: "Massa, calabresa, cheddar.", prep: "Sabor forte e marcante." },
+                { name: "Pastel de Bacon e Ovo", desc: "Bacon crocante, ovo cozido e queijo.", price: 14.00, ingredients: "Massa, bacon, ovo, queijo.", prep: "Uma refeição completa." },
+                { name: "Pastel Napolitano", desc: "Queijo, presunto, tomate e azeitona.", price: 12.00, ingredients: "Massa, queijo, presunto, tomate, azeitona.", prep: "Uma variação do pastel de pizza." },
+                { name: "Pastel de Brócolis e Queijo", desc: "Brócolis cozido no vapor e muçarela.", price: 13.00, ingredients: "Massa, brócolis, muçarela.", prep: "Sabor leve e saudável." },
+                { name: "Pastel de Estrogonofe de Carne", desc: "Estrogonofe cremoso de carne e champignon.", price: 16.00, ingredients: "Massa, estrogonofe de carne, champignon.", prep: "Uma adaptação do prato principal." },
+                { name: "Pastel de Estrogonofe de Frango", desc: "Estrogonofe cremoso de frango e batata palha.", price: 15.00, ingredients: "Massa, estrogonofe de frango, batata palha (pós-fritura).", prep: "A batata palha é adicionada no final." },
+                { name: "Pastel de Alho Poró e Cream Cheese", desc: "Alho poró refogado e cream cheese.", price: 17.00, ingredients: "Massa, alho poró, cream cheese.", prep: "Opção gourmet e sofisticada." },
+                { name: "Pastel de Banana e Canela", desc: "Doce! Banana fatiada, açúcar e canela.", price: 10.00, ingredients: "Massa doce, banana, açúcar, canela.", prep: "Polvilhado com açúcar e canela." },
+                { name: "Pastel de Brigadeiro", desc: "Doce! Brigadeiro cremoso e granulado.", price: 11.00, ingredients: "Massa doce, brigadeiro, granulado.", prep: "A sobremesa perfeita." },
+                { name: "Pastel de Romeu e Julieta", desc: "Doce! Goiabada e queijo cremoso.", price: 12.00, ingredients: "Massa doce, goiabada, queijo minas ou Catupiry.", prep: "Combinação agridoce brasileira." },
+                { name: "Pastel de Quatro Queijos", desc: "Gorgonzola, muçarela, parmesão e provolone.", price: 16.00, ingredients: "Massa, 4 tipos de queijo.", prep: "Para os amantes de queijo." },
+                { name: "Pastel de Kibe", desc: "Carne de kibe moída temperada, hortelã e cebola.", price: 14.00, ingredients: "Massa, recheio de kibe.", prep: "Sabor da culinária árabe." },
+                { name: "Pastel de Milho com Bacon", desc: "Milho verde cremoso e cubos de bacon.", price: 13.00, ingredients: "Massa, milho cremoso, bacon.", prep: "Cremoso e salgado na medida certa." },
+                { name: "Pastel de Hot Dog", desc: "Salsicha picada, purê de batata e queijo.", price: 15.00, ingredients: "Massa, salsicha, purê de batata, queijo.", prep: "Inspirado no lanche de rua." },
+                { name: "Pastel de Vaca Atolada", desc: "Carne seca desfiada com mandioca cremosa.", price: 18.00, ingredients: "Massa, carne seca desfiada, creme de mandioca.", prep: "Sabor caipira." },
+                { name: "Pastel de Camarão com Catupiry", desc: "A combinação perfeita de frutos do mar e cremosidade.", price: 21.00, ingredients: "Massa, camarão, Catupiry.", prep: "Sabor refinado." },
+                { name: "Pastel de Linguiça Blumenau", desc: "Linguiça defumada Blumenau e queijo provolone.", price: 17.00, ingredients: "Massa, linguiça Blumenau, provolone.", prep: "Sabor do sul do Brasil." },
+                { name: "Pastel de Bacalhau", desc: "Bacalhau desfiado, azeitonas e azeite.", price: 22.00, ingredients: "Massa, bacalhau, azeitonas.", prep: "Opção especial." },
+                { name: "Pastel de Chocolate Preto", desc: "Chocolate preto derretido e pedaços de morango.", price: 13.00, ingredients: "Massa doce, chocolate, morango.", prep: "Doce e frutado." },
+                { name: "Pastel de Chocolate Branco", desc: "Chocolate branco e raspas de limão.", price: 13.00, ingredients: "Massa doce, chocolate branco, raspas de limão.", prep: "Doce cítrico." } // Total 26
+            ],
+            drinks: [
+                { name: "Coca-Cola 2L", desc: "Refrigerante de cola grande 2 litros.", price: 14.00, ingredients: "Refrigerante de cola.", prep: "Servido gelado." },
+                { name: "Coca-Cola Lata", desc: "Refrigerante de cola em lata 350ml.", price: 6.00, ingredients: "Refrigerante de cola.", prep: "Servido gelado." },
+                { name: "Guaraná Antarctica 2L", desc: "Refrigerante sabor guaraná grande 2 litros.", price: 12.00, ingredients: "Refrigerante sabor guaraná.", prep: "Servido gelado." },
+                { name: "Fanta Laranja Lata", desc: "Refrigerante sabor laranja em lata 350ml.", price: 6.00, ingredients: "Refrigerante sabor laranja.", prep: "Servido gelado." },
+                { name: "Sprite Lata", desc: "Refrigerante sabor limão em lata 350ml.", price: 6.00, ingredients: "Refrigerante sabor limão.", prep: "Servido gelado." },
+                { name: "Coca-Cola Zero Lata", desc: "Refrigerante zero açúcar em lata 350ml.", price: 6.00, ingredients: "Refrigerante zero açúcar.", prep: "Servido gelado." },
+                { name: "Suco Natural Laranja 500ml", desc: "Suco fresco de laranja 500ml.", price: 10.00, ingredients: "Laranja fresca espremida.", prep: "Batido na hora." },
+                { name: "Suco Natural Abacaxi com Hortelã 500ml", desc: "Suco refrescante de abacaxi com hortelã 500ml.", price: 11.00, ingredients: "Abacaxi, hortelã, água/gelo.", prep: "Combinação refrescante." },
+                { name: "Suco Natural Morango 500ml", desc: "Suco puro de morango 500ml.", price: 12.00, ingredients: "Morangos frescos, água/gelo.", prep: "Doce na medida certa." },
+                { name: "Suco Natural Limão Suíço 500ml", desc: "Limão batido com casca e leite condensado 500ml.", price: 12.00, ingredients: "Limão, leite condensado, água/gelo.", prep: "Cremoso e saboroso." },
+                { name: "Água Mineral Sem Gás", desc: "Garrafa de água mineral 500ml.", price: 4.00, ingredients: "Água mineral.", prep: "Gelada ou em temperatura ambiente." },
+                { name: "Água Mineral Com Gás", desc: "Garrafa de água mineral com gás 500ml.", price: 5.00, ingredients: "Água mineral carbonatada.", prep: "Gelada e borbulhante." },
+                { name: "Soda Limonada Lata", desc: "Refrigerante sabor limão com gás em lata 350ml.", price: 6.00, ingredients: "Refrigerante sabor limão.", prep: "Servido gelado." },
+                { name: "Suco de Melancia 500ml", desc: "Suco natural e refrescante de melancia 500ml.", price: 10.00, ingredients: "Melancia fresca, água/gelo.", prep: "Puro e leve." },
+                { name: "Chá Gelado Pêssego 300ml", desc: "Chá gelado sabor pêssego em garrafa 300ml.", price: 7.00, ingredients: "Chá preto, sabor pêssego.", prep: "Servido gelado." },
+                { name: "H2OH! Limão 500ml", desc: "Bebida levemente gaseificada sabor limão.", price: 7.00, ingredients: "Água, sal, sabor limão.", prep: "Servido gelado." },
+                { name: "Suco de Acerola 500ml", desc: "Suco natural de acerola.", price: 11.00, ingredients: "Acerola fresca, água/gelo.", prep: "Rico em vitamina C." },
+                { name: "Suco de Maracujá 500ml", desc: "Suco natural de maracujá (calmante).", price: 11.00, ingredients: "Polpa de maracujá, água/gelo.", prep: "Perfeito para relaxar." },
+                { name: "Kuat Guaraná Lata", desc: "Outra opção de guaraná em lata 350ml.", price: 5.50, ingredients: "Refrigerante de guaraná.", prep: "Servido gelado." },
+                { name: "Tubaína Lata", desc: "Refrigerante regional clássico em lata 350ml.", price: 5.00, ingredients: "Refrigerante sabor Tutti-Frutti.", prep: "Nostálgico." },
+                { name: "Água de Coco 330ml", desc: "Água de coco natural em caixinha.", price: 8.00, ingredients: "Água de coco.", prep: "Refrescante natural." },
+                { name: "Schweppes Citrus Lata", desc: "Refrigerante de citrus (laranja, limão, grapefruit) em lata 350ml.", price: 6.50, ingredients: "Refrigerante de citrus.", prep: "Sabor exótico." },
+                { name: "Suco de Manga 500ml", desc: "Suco natural da fruta manga.", price: 12.00, ingredients: "Manga, água/gelo.", prep: "Doce e cremoso." },
+                { name: "Fanta Guaraná Lata", desc: "Refrigerante sabor guaraná da linha Fanta.", price: 6.00, ingredients: "Refrigerante sabor guaraná.", prep: "Servido gelado." },
+                { name: "Ice Tea Limão 450ml", desc: "Chá gelado sabor limão em garrafa.", price: 7.50, ingredients: "Chá preto, sabor limão.", prep: "Refrescante e leve." },
+                { name: "Energético 250ml (Mock)", desc: "Bebida energética para dar um 'up' no pedido.", price: 11.00, ingredients: "Água, cafeína, taurina, vitaminas.", prep: "Servido muito gelado." } // Total 26
+            ]
+        };
+
+        let cart = []; // Carrinho para armazenar os itens
+        let currentModalItem = null; // Item temporário para o modal
+        let selectedSize = null; // Tamanho selecionado no modal
+
+        // --- LÓGICA DO SITE ---
+
+        // Função para mostrar notificação temporária
+        function showNotification(message, isError = false) {
+            const notificationContainer = document.getElementById('notification-container');
+            const notification = document.createElement('div');
+            
+            const baseClass = 'bg-yellow-500 text-black';
+            const errorClass = 'bg-red-600 text-white';
+
+            notification.className = `p-4 rounded-xl shadow-2xl opacity-0 transition-opacity duration-500 font-semibold ${isError ? errorClass : baseClass}`;
+            notification.textContent = message;
+
+            notificationContainer.appendChild(notification);
+
+            // Fade in
+            setTimeout(() => {
+                notification.classList.remove('opacity-0');
+                notification.classList.add('opacity-100');
+            }, 10);
+
+            // Fade out and remove after 4 seconds
+            setTimeout(() => {
+                notification.classList.remove('opacity-100');
+                notification.classList.add('opacity-0');
+                setTimeout(() => {
+                    notification.remove();
+                }, 500);
+            }, 4000);
+        }
+
+        // Função para remover item do carrinho pelo índice
+        function removeFromCart(index) {
+            if (index > -1 && index < cart.length) {
+                const removedItemName = cart[index].name;
+                cart.splice(index, 1); // Remove 1 elemento no índice
+                updateCartSummary();
+                showNotification(`"${removedItemName}" removido do pedido.`, false);
+            }
+        }
+
+        // Função para adicionar item ao carrinho
+        function addToCart(item, sizeKey = null) {
+            let finalPrice = item.price;
+            let sizeName = 'Único';
+
+            if (sizeKey && currentModalItem) {
+                const itemType = currentModalItem.type;
+                const sizeData = SIZES[itemType][sizeKey];
+                
+                if (!sizeData) {
+                    showNotification("Erro: Tamanho inválido selecionado.", true);
+                    return;
+                }
+                finalPrice = item.price * sizeData.multiplier;
+                sizeName = sizeData.name;
+            }
+
+            const cartItem = {
+                name: item.name,
+                price: finalPrice,
+                size: sizeName,
+                originalPrice: item.price
+            };
+
+            cart.push(cartItem); 
+            updateCartSummary();
+            showNotification(`"${item.name} (${sizeName})" adicionado ao pedido!`);
+            closeModal();
+        }
+
+        // Função para renderizar um card de item
+        function renderItemCard(item, index, type) {
+            const card = document.createElement('div');
+            card.className = 'bg-gray-900 rounded-xl shadow-2xl overflow-hidden clickable-card transform hover:scale-[1.02] transition duration-300';
+            
+            // openModal() no escopo global
+            card.setAttribute('onclick', `openModal('${item.name}', '${item.desc.replace(/'/g, "\\'")}', '${item.ingredients.replace(/'/g, "\\'")}', '${item.prep.replace(/'/g, "\\'")}', ${item.price}, '${type}')`);
+
+            card.innerHTML = `
+                <div class="p-6">
+                    <h3 class="text-2xl font-bold mb-3 ${type === 'pizza' ? 'text-red-500' : (type === 'burger' ? 'text-yellow-400' : (type === 'pastel' ? 'text-pink-400' : 'text-blue-400'))}">${item.name}</h3>
+                    <div class="recipe-content p-4 rounded-lg">
+                        <p class="text-white font-bold text-lg leading-relaxed">
+                            ${item.desc}
+                        </p>
+                    </div>
+                    <p class="mt-3 text-xl font-extrabold text-green-400">
+                        ${type === 'pizza' || type === 'pastel' ? `A partir de R$ ${item.price.toFixed(2).replace('.', ',')}` : `R$ ${item.price.toFixed(2).replace('.', ',')}`}
+                    </p>
+                </div>
+            `;
+            return card;
+        }
+
+        // Função para renderizar todo o cardápio
+        function renderMenu() {
+            document.getElementById('pizza-grid').innerHTML = '';
+            document.getElementById('burger-grid').innerHTML = '';
+            document.getElementById('pastel-grid').innerHTML = '';
+            document.getElementById('drink-grid').innerHTML = '';
+
+            menuData.pizzas.forEach((item, index) => {
+                document.getElementById('pizza-grid').appendChild(renderItemCard(item, index, 'pizza'));
+            });
+
+            menuData.hamburgers.forEach((item, index) => {
+                document.getElementById('burger-grid').appendChild(renderItemCard(item, index, 'burger'));
+            });
+
+            menuData.pasteis.forEach((item, index) => {
+                document.getElementById('pastel-grid').appendChild(renderItemCard(item, index, 'pastel'));
+            });
+
+            menuData.drinks.forEach((item, index) => {
+                document.getElementById('drink-grid').appendChild(renderItemCard(item, index, 'drink'));
+            });
+        }
+
+        // Função para atualizar o botão de adicionar ao carrinho
+        function updateAddButton(item, itemType) {
+            const addButton = document.getElementById('modal-add-button');
+            const sizeWarning = document.getElementById('size-warning');
+            
+            if (itemType === 'pizza' || itemType === 'pastel') {
+                if (selectedSize) {
+                    const sizeData = SIZES[itemType][selectedSize];
+                    const finalPrice = item.price * sizeData.multiplier;
+                    
+                    addButton.textContent = `Adicionar ${sizeData.name} por R$ ${finalPrice.toFixed(2).replace('.', ',')}`;
+                    addButton.onclick = () => addToCart(item, selectedSize);
+                    addButton.disabled = false;
+                    sizeWarning.classList.add('hidden');
+                } else {
+                    addButton.textContent = `Selecione um tamanho`;
+                    addButton.disabled = true;
+                    sizeWarning.classList.remove('hidden');
+                }
+            } else {
+                // Hamburguers e Bebidas (tamanho único)
+                addButton.textContent = `Adicionar por R$ ${item.price.toFixed(2).replace('.', ',')}`;
+                addButton.onclick = () => addToCart(item);
+                addButton.disabled = false;
+                sizeWarning.classList.add('hidden');
+            }
+        }
+
+        // Função para abrir o modal de detalhes
+        function openModal(name, desc, ingredients, prep, basePrice, type) {
+            // FIX: Mapeia o tipo singular para a chave plural correta no menuData
+            let menuKey;
+            if (type === 'pizza') {
+                menuKey = 'pizzas';
+            } else if (type === 'burger') {
+                menuKey = 'hamburgers'; 
+            } else if (type === 'pastel') {
+                menuKey = 'pasteis';
+            } else if (type === 'drink') {
+                menuKey = 'drinks';
+            } else {
+                showNotification("Erro: Tipo de item desconhecido.", true);
+                return;
+            }
+
+            const list = menuData[menuKey];
+            const item = list.find(i => i.name === name);
+            
+            if (!item) {
+                showNotification("Erro ao carregar item.", true);
+                return;
+            }
+
+            // Define o item atual do modal e reseta o tamanho
+            currentModalItem = { ...item, type };
+            selectedSize = null;
+
+            document.getElementById('modal-title').textContent = name;
+            document.getElementById('modal-description').textContent = desc.replace(/\\'/g, "'");
+            document.getElementById('modal-ingredients').textContent = ingredients.replace(/\\'/g, "'");
+            document.getElementById('modal-preparation').textContent = prep.replace(/\\'/g, "'");
+            
+            const sizeContainer = document.getElementById('size-options-container');
+            const sizeButtons = document.getElementById('size-options');
+            sizeButtons.innerHTML = '';
+            
+            if (type === 'pizza' || type === 'pastel') {
+                sizeContainer.classList.remove('hidden');
+                const sizes = SIZES[type];
+                
+                Object.keys(sizes).forEach(key => {
+                    const size = sizes[key];
+                    const price = (item.price * size.multiplier).toFixed(2).replace('.', ',');
+                    
+                    const button = document.createElement('button');
+                    button.textContent = `${key} - R$ ${price}`;
+                    button.className = 'size-btn p-3 rounded-lg font-bold border-2 border-yellow-500 bg-gray-700 hover:bg-yellow-500 hover:text-black transition duration-200';
+                    button.setAttribute('data-size', key);
+                    
+                    button.onclick = () => {
+                        // Limpa seleção anterior
+                        document.querySelectorAll('.size-btn').forEach(btn => btn.classList.remove('bg-yellow-500', 'text-black'));
+                        
+                        // Seleciona o atual
+                        button.classList.add('bg-yellow-500', 'text-black');
+                        selectedSize = key;
+                        updateAddButton(item, type);
+                    };
+                    sizeButtons.appendChild(button);
+                });
+            } else {
+                sizeContainer.classList.add('hidden');
+            }
+            
+            // Inicializa o botão de adicionar
+            updateAddButton(item, type);
+
+            document.getElementById('item-modal').classList.remove('hidden');
+        }
+
+        // Função para fechar o modal
+        function closeModal() {
+            document.getElementById('item-modal').classList.add('hidden');
+            currentModalItem = null;
+            selectedSize = null;
+        }
+
+        // Função para atualizar o resumo do carrinho (lista e total)
+        function updateCartSummary() {
+            const cartList = document.getElementById('cart-list');
+            const cartTotal = document.getElementById('cart-total');
+            const emptyMessage = document.getElementById('empty-cart-message');
+            const cartCountElement = document.getElementById('cart-count');
+
+            cartList.innerHTML = '';
+            let total = 0;
+            let count = 0;
+
+            if (cart.length === 0) {
+                if (emptyMessage) emptyMessage.style.display = 'block';
+            } else {
+                if (emptyMessage) emptyMessage.style.display = 'none';
+                cart.forEach((item, index) => {
+                    const listItem = document.createElement('div');
+                    listItem.className = 'flex justify-between items-center text-base py-2 border-b border-gray-700 last:border-b-0';
+                    
+                    total += item.price;
+                    count += 1;
+                    
+                    const sizeDisplay = item.size !== 'Único' ? `(${item.size})` : '';
+
+                    listItem.innerHTML = `
+                        <span class="flex-grow">${item.name} <span class="text-gray-400 font-normal">${sizeDisplay}</span></span>
+                        <span class="font-semibold text-yellow-300 mr-4 whitespace-nowrap">R$ ${item.price.toFixed(2).replace('.', ',')}</span>
+                        <button 
+                            onclick="removeFromCart(${index})" 
+                            class="text-red-500 hover:text-red-400 text-lg font-bold ml-2 transition duration-200"
+                            aria-label="Remover item"
+                        >
+                            &times;
+                        </button>
+                    `;
+                    cartList.appendChild(listItem);
+                });
+            }
+            
+            cartTotal.textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
+            if (cartCountElement) cartCountElement.textContent = count;
+        }
+        
+        // Função para lidar com a mudança do tipo de serviço (Entrega, Retirada, Local)
+        function handleServiceTypeChange() {
+            const serviceType = document.querySelector('input[name="service-type"]:checked')?.value;
+            const addressFields = document.getElementById('address-fields');
+            const serviceNote = document.getElementById('service-note');
+            
+            const requiredAddressInputs = document.querySelectorAll('#address-fields input');
+
+            if (serviceType === 'Entrega') {
+                addressFields.classList.remove('hidden');
+                serviceNote.textContent = '🛵 Por favor, preencha todos os campos do endereço para a entrega.';
+                requiredAddressInputs.forEach(input => input.required = true);
+            } else {
+                addressFields.classList.add('hidden');
+                serviceNote.textContent = serviceType === 'Retirada' ? 
+                    '📦 Seu pedido será embalado e estará pronto para ser retirado no balcão.' :
+                    '🍽️ Iremos preparar sua mesa e seu pedido será servido no local.';
+                requiredAddressInputs.forEach(input => input.required = false);
+            }
+        }
+
+        // Lógica de envio do formulário (Mock)
+        document.getElementById('order-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const statusMessage = document.getElementById('order-status');
+            const serviceType = document.querySelector('input[name="service-type"]:checked')?.value;
+
+            // 1. Validação do carrinho
+            if (cart.length === 0) {
+                statusMessage.textContent = "❌ Por favor, adicione itens ao seu pedido antes de finalizar.";
+                statusMessage.classList.remove('hidden');
+                statusMessage.classList.add('text-red-500');
+                showNotification("Adicione itens ao carrinho!", true);
+                return;
+            }
+
+            // 2. Validação dos campos de endereço se for Entrega
+            if (serviceType === 'Entrega') {
+                const addressFields = ['address', 'number', 'city'];
+                let addressFilled = true;
+                addressFields.forEach(id => {
+                    if (!document.getElementById(id).value) {
+                        addressFilled = false;
+                    }
+                });
+                if (!addressFilled) {
+                    statusMessage.textContent = "❌ O endereço de entrega está incompleto.";
+                    statusMessage.classList.remove('hidden');
+                    statusMessage.classList.add('text-red-500');
+                    showNotification("Preencha o endereço completo!", true);
+                    return;
+                }
+            }
+
+            // 3. Simula o envio do pedido
+            statusMessage.textContent = `✅ Pedido (${serviceType}) enviado com sucesso! Aguarde nosso contato pelo telefone para confirmação.`;
+            statusMessage.classList.remove('hidden', 'text-red-500');
+            statusMessage.classList.add('text-green-500');
+
+            // Limpa o carrinho
+            cart = [];
+            updateCartSummary();
+            
+            // Limpa o formulário e esconde o status após 8 segundos
+            setTimeout(() => {
+                statusMessage.classList.add('hidden');
+                this.reset(); // Limpa o formulário
+                handleServiceTypeChange(); // Reseta o estado do formulário de serviço
+            }, 8000);
+
+            showNotification(`✅ Pedido para ${serviceType} Confirmado! A MK Lanches agradece!`);
+        });
+
+        // Inicialização
+        window.onload = function() {
+            renderMenu();
+            updateCartSummary();
+            handleServiceTypeChange(); // Configura o estado inicial do formulário
+        };
+
+        // Torna funções acessíveis globalmente
+        window.openModal = openModal;
+        window.closeModal = closeModal;
+        window.removeFromCart = removeFromCart;
+        window.handleServiceTypeChange = handleServiceTypeChange;
+    </script>
+</body>
+</html>
